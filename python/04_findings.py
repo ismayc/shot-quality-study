@@ -189,8 +189,9 @@ season-out backtest is the natural extension") is now closed
 without refitting:
 
 - **Pricing transfers, within the looser out-of-season gate.** {seasons_line}
-  (vs {ins['worst_decile_gap']:.3f} in-sample, and {cv_gap():.3f} under five-fold
-  game-grouped cross-validation on 2023-24). Those pass the backtest's
+  (vs {ins['worst_decile_gap']:.3f} in-sample, and {cv_gap():.3f} under one
+  five-fold game-grouped cross-validation split on 2023-24; other splits
+  vary). Those pass the backtest's
   out-of-season gate of {oos_threshold():.2f}, not the in-sample gate of
   {ins_threshold():.2f}.
   League make rate is predicted within {make_miss * 100:.1f} points both
@@ -322,14 +323,14 @@ def wnba_section() -> str:
 (the archive reaches back to 1997), with the same play-by-play cross-check
 gate. Three findings:
 
-- **The corner three tracks the rulebook.** In the
+- **The corner three is rarer where the line gives no corner discount.** In the
   NBA the corner line is 1.75 ft closer than the arc (22 ft vs 23 ft 9 in),
   corner threes are taken a median {nba['corner_gap_ft']:.0f} ft closer than
   arc threes, and corners are {nba['corner_share_of_3s']:.0%} of all threes.
   The WNBA's line is nearly uniform (a median gap of
   {w25['corner_gap_ft']:.0f} ft in the shot data), and corner threes are
   only {w25['corner_share_of_3s']:.0%} of threes. Where the geometry
-  discount disappears, the corner economy disappears with it. That is
+  discount disappears, the corner share of threes falls by about half. That is
   consistent with shot selection following the rulebook; it is one
   comparison of two leagues that differ in many ways besides the line, so
   it does not test the cause.
@@ -448,7 +449,8 @@ shot zones, distance splines, rim angle, nine action families, family-specific
 distance slopes, and on-the-move modifiers; **no game-clock features**, which
 is what makes the clock analysis below a finding rather than a tautology.
 Calibration holds to {cal_gap:.3f} at the worst prediction decile in-sample
-and {cv_gap():.3f} under five-fold game-grouped cross-validation, and the
+and {cv_gap():.3f} under one five-fold game-grouped cross-validation split
+(other splits vary), and the
 attempt counts agree with the independent play-by-play feed to
 {fga_gap * 100:.4f}%.
 
@@ -495,7 +497,9 @@ eFG-only view could not separate those two effects.
 shot-quality cost, measured there with an eFG proxy. This model splits that
 claim in two. **Selection:** shots launched in the 25-36s window price at
 {tfo["xpps"]:.3f} xPPS vs {base["xpps"]:.3f} in normal play, a selection step
-of {f100(tfo_sel)} points per 100 shots. Six clock steps were examined
+of {f100(tfo_sel)} points per 100 shots. The clock-step intervals resample
+games with the model coefficients held fixed, so model uncertainty is not in
+them. Six clock steps were examined
 (selection and execution in three windows); at the Bonferroni-adjusted
 {adj_level:.1%} level this one is {f100(tfo_sel, adj=True)}, which
 {'includes' if sel_adj_zero else 'excludes'} zero. **Realized points:** the
@@ -634,8 +638,9 @@ def story_regions() -> dict[str, str]:
         "fig-wnba": (
             "{{fig:fig4_wnba_shot_diet_py|NBA and WNBA shot diets side by side. "
             "Where the rulebook removes the corner-three geometry discount, the "
-            "corner-three economy disappears with it, which is consistent with "
-            "shot selection following the rules rather than style. The "
+            "corner share of threes falls by about half, which is consistent with "
+            "shot selection following the rules; the two leagues differ in many "
+            "ways besides the line, so this does not test the cause. The "
             f"persistence ordering (selection r ≈ {pr['xpps']['r']:.2f}, making "
             f"≈ {pr['making_100']['r']:.2f}) matches the NBA in the WNBA too, but "
             f"with n = {pr['xpps']['n']} the two intervals overlap "
@@ -673,12 +678,12 @@ def brief_regions() -> dict[str, str]:
             "make the forecast more accurate than that. The WNBA shows the\nsame ordering on a "
             "sample too small to confirm it alone. The WNBA run is\nalso consistent with "
             "shot selection following the rulebook: with no\nmeaningful corner distance "
-            "discount there, the corner three (a quarter of\nNBA threes) nearly disappears."),
+            "discount there, the corner three (a quarter of\nNBA threes) is about half as common."),
         "peers-extensions": (
             "Extensions, each rebuilt\nindependently in R from the raw shot files "
             "and reconciled: season-out\nbacktest on 2024-25 and 2025-26 (worst OOS "
             f"decile {c['oos']:.3f}, against a {oos_threshold():.2f}\ngate; "
-            f"{cv_gap():.3f} under game-grouped cross-validation; coefficients stable; "
+            f"{cv_gap():.3f} under one game-grouped cross-validation split; coefficients stable; "
             "the\nclock execution step replicates, the selection step moves in 2025-26 "
             "when\nthe feed drops most end-of-period heaves), skill persistence (selection r\n"
             f"{p[(PAIR1, 'xpps')]['r']:.2f}/{p[(PAIR2, 'xpps')]['r']:.2f}, making r "

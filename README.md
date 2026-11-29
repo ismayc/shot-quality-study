@@ -136,7 +136,8 @@ shot zones, distance splines, rim angle, nine action families, family-specific
 distance slopes, and on-the-move modifiers; **no game-clock features**, which
 is what makes the clock analysis below a finding rather than a tautology.
 Calibration holds to 0.010 at the worst prediction <abbr title="Split shots into ten bins by predicted make probability and compare predicted vs actual rates per bin; the reported number is the worst bin's gap.">decile</abbr> in-sample
-and 0.009 under five-fold game-grouped cross-validation, and the
+and 0.009 under one five-fold game-grouped cross-validation split
+(other splits vary), and the
 attempt counts agree with the independent play-by-play feed to
 0.0018%.
 
@@ -190,7 +191,9 @@ game-clustered bootstrap 95% intervals (1,230 games, 4,000 draws). The old
 shot-quality cost, measured there with an <abbr title="Effective field-goal percentage: field-goal percentage with made threes counted 1.5x, putting twos and threes on one points scale.">eFG</abbr> proxy. This model splits that
 claim in two. **Selection:** shots launched in the 25-36s window price at
 1.089 <abbr title="Expected points per shot - the model's fair price of a shot diet: what an average shooter would score on the same attempts, judged from location and shot type alone, before knowing what went in.">xPPS</abbr> vs 1.097 in normal play, a selection step
-of -0.8 [-1.5, -0.1] points per 100 shots. Six clock steps were examined
+of -0.8 [-1.5, -0.1] points per 100 shots. The clock-step intervals resample
+games with the model coefficients held fixed, so model uncertainty is not in
+them. Six clock steps were examined
 (selection and execution in three windows); at the Bonferroni-adjusted
 99.2% level this one is -0.8 [-1.7, +0.2], which
 includes zero. **Realized points:** the
@@ -241,8 +244,9 @@ season-out backtest is the natural extension") is now closed
 without refitting:
 
 - **Pricing transfers, within the looser out-of-season gate.** 2024-25: worst <abbr title="Split shots into ten bins by predicted make probability and compare predicted vs actual rates per bin; the reported number is the worst bin's gap.">decile</abbr> 0.014; 2025-26: worst <abbr title="Split shots into ten bins by predicted make probability and compare predicted vs actual rates per bin; the reported number is the worst bin's gap.">decile</abbr> 0.012
-  (vs 0.010 in-sample, and 0.009 under five-fold
-  game-grouped cross-validation on 2023-24). Those pass the backtest's
+  (vs 0.010 in-sample, and 0.009 under one
+  five-fold game-grouped cross-validation split on 2023-24; other splits
+  vary). Those pass the backtest's
   out-of-season gate of 0.02, not the in-sample gate of
   0.01.
   League make rate is predicted within 0.2 points both
@@ -324,14 +328,14 @@ player's efficiency to trust (the diet) and which to discount (the making).
 (the archive reaches back to 1997), with the same play-by-play cross-check
 gate. Three findings:
 
-- **The <abbr title="A three-pointer from the corner, where the NBA line is about 1.75 ft closer than the arc (22 ft vs 23 ft 9 in) - the geometry discount that makes it the cheapest three.">corner three</abbr> tracks the rulebook.** In the
+- **The <abbr title="A three-pointer from the corner, where the NBA line is about 1.75 ft closer than the arc (22 ft vs 23 ft 9 in) - the geometry discount that makes it the cheapest three.">corner three</abbr> is rarer where the line gives no corner discount.** In the
   NBA the corner line is 1.75 ft closer than the arc (22 ft vs 23 ft 9 in),
   <abbr title="A three-pointer from the corner, where the NBA line is about 1.75 ft closer than the arc (22 ft vs 23 ft 9 in) - the geometry discount that makes it the cheapest three.">corner threes</abbr> are taken a median 3 ft closer than
   arc threes, and corners are 26% of all threes.
   The WNBA's line is nearly uniform (a median gap of
   1 ft in the shot data), and <abbr title="A three-pointer from the corner, where the NBA line is about 1.75 ft closer than the arc (22 ft vs 23 ft 9 in) - the geometry discount that makes it the cheapest three.">corner threes</abbr> are
   only 13% of threes. Where the geometry
-  discount disappears, the corner economy disappears with it. That is
+  discount disappears, the corner share of threes falls by about half. That is
   consistent with shot selection following the rulebook; it is one
   comparison of two leagues that differ in many ways besides the line, so
   it does not test the cause.

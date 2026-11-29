@@ -114,7 +114,7 @@ part of a player's efficiency to trust.
 
 <div class="eyebrow beat">The rulebook test</div>
 
-## Shot selection tracks the rulebook
+## Corner threes and the rulebook
 
 Finally, the same pipeline refit on the WNBA (with its own play-by-play
 gate) shows a structural pattern consistent with shot selection following
@@ -126,7 +126,7 @@ discount that defines NBA geometry barely exists), and corner threes are
 {{svg:dg4_corner_courts|Why the corner economy looks like a rulebook effect. In the NBA the three-point line runs straight along each sideline, closer to the basket than the arc, and corner threes are taken from there. The WNBA line sits at nearly the same distance all the way round, and its corner share of threes is about half the NBA's.}}
 
 <!-- gen:fig-wnba -->
-{{fig:fig4_wnba_shot_diet_py|NBA and WNBA shot diets side by side. Where the rulebook removes the corner-three geometry discount, the corner-three economy disappears with it, which is consistent with shot selection following the rules rather than style. The persistence ordering (selection r ≈ 0.80, making ≈ 0.66) matches the NBA in the WNBA too, but with n = 50 the two intervals overlap (0.67 to 0.88 and 0.47 to 0.80), so this league alone cannot confirm it.}}
+{{fig:fig4_wnba_shot_diet_py|NBA and WNBA shot diets side by side. Where the rulebook removes the corner-three geometry discount, the corner share of threes falls by about half, which is consistent with shot selection following the rules; the two leagues differ in many ways besides the line, so this does not test the cause. The persistence ordering (selection r ≈ 0.80, making ≈ 0.66) matches the NBA in the WNBA too, but with n = 50 the two intervals overlap (0.67 to 0.88 and 0.47 to 0.80), so this league alone cannot confirm it.}}
 <!-- /gen:fig-wnba -->
 
 What this study cannot claim, it says out loud: the public per-shot feed

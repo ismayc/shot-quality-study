@@ -7,7 +7,9 @@ unit that matches the dependence in its data:
                             officials, and score state, so whole games are
                             resampled. Selection, execution, and total steps
                             of each late-clock window against normal play
-                            (37 s+), in points per 100 shots.
+                            (37 s+), in points per 100 shots. The 2023-24
+                            coefficients are held fixed, so model
+                            uncertainty is not in these intervals.
   G League gaps             game-clustered, G League games (NBA games for
                             the NBA side of the xPPS difference). The NBA
                             coefficients are held fixed, so model

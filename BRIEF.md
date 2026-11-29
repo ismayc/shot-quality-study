@@ -36,7 +36,7 @@ trust; it does not make the forecast more accurate than that. The WNBA shows the
 same ordering on a sample too small to confirm it alone. The WNBA run is
 also consistent with shot selection following the rulebook: with no
 meaningful corner distance discount there, the corner three (a quarter of
-NBA threes) nearly disappears.
+NBA threes) is about half as common.
 <!-- /gen:fo-projection -->
 
 ## For analytics peers
@@ -59,7 +59,7 @@ every sum and ranking still matched. <!-- gen:peers-extensions -->
 Extensions, each rebuilt
 independently in R from the raw shot files and reconciled: season-out
 backtest on 2024-25 and 2025-26 (worst OOS decile 0.014, against a 0.02
-gate; 0.009 under game-grouped cross-validation; coefficients stable; the
+gate; 0.009 under one game-grouped cross-validation split; coefficients stable; the
 clock execution step replicates, the selection step moves in 2025-26 when
 the feed drops most end-of-period heaves), skill persistence (selection r
 0.91/0.87, making r 0.60/0.59, n=215/207 at 300+ FGA, Fisher intervals that do
