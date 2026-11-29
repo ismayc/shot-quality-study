@@ -13,9 +13,22 @@ that a fit cannot:
                   Each season's making uses its own refit model, so level
                   drift cannot masquerade as skill.
 
-Python-only extension on top of the reconciled core model (02), reusing its
-exact functions by import — the design matrix is data-independent by
-construction, which is what makes cross-season scoring valid.
+Reuses the core model's functions by import; the design matrix is
+data-independent by construction, which is what makes cross-season scoring
+valid. R/06_backtest.R rebuilds every table here from the raw shot files,
+and 03_reconcile.py compares the two.
+
+Also written here, for the review of November 28, 2026:
+  - 5-fold game-grouped cross-validated calibration on 2023-24
+    (backtest_cv_calibration.csv), so the in-sample gate can be read
+    against an out-of-fold one;
+  - each season's own-refit calibration (own_fit_worst_decile_gap);
+  - clock steps per season against normal play, with the count of 36+ ft
+    shots in each window (clock_steps.csv): 2025-26 records far fewer
+    end-of-period heaves, which moves the selection step;
+  - Fisher 95% intervals on every year-over-year r, plus two role checks on
+    selection: xPPS after removing each season's rim and three-point shares,
+    and mean xMake on threes alone (players with 100+ threes both seasons).
 
 Run: python python/06_backtest.py   (after 02_model.py; harvests are cached)
 """
@@ -43,6 +56,44 @@ SEASONS = {"2023-24": "shotdetail_2023", "2024-25": "shotdetail_2024",
            "2025-26": "shotdetail_2025"}
 HELD_OUT = ["2024-25", "2025-26"]
 MIN_FGA = 300
+MIN_THREES = 100          # threes per season for the within-threes check
+CV_FOLDS = 5
+HEAVE_LONG_FT = 36        # "heave" for the per-season disclosure (SQ-3)
+Z975 = 1.959963984540054  # qnorm(0.975), typed once so R and Python agree
+BASE_BUCKET = "37s+"
+
+
+def fisher_ci(r: float, n: int) -> tuple[float, float]:
+    """95% interval for a Pearson r by Fisher's z (unit: player)."""
+    z, se = np.arctanh(r), 1.0 / np.sqrt(n - 3)
+    return float(np.tanh(z - Z975 * se)), float(np.tanh(z + Z975 * se))
+
+
+def cv_folds(game_ids: pl.Series) -> np.ndarray:
+    """Fold of each shot: games sorted by numeric id, fold = rank mod K.
+    Deterministic, so R assigns the same folds."""
+    g = game_ids.cast(pl.Int64)
+    uniq = np.sort(g.unique().to_numpy())
+    fold_of = {gid: i % CV_FOLDS for i, gid in enumerate(uniq)}
+    return np.array([fold_of[v] for v in g.to_numpy()])
+
+
+def player_mix(df: pl.DataFrame) -> pl.DataFrame:
+    """Per-player diet shares and mean xMake on threes (role checks)."""
+    return (df.group_by("PLAYER_ID")
+            .agg(rim_share=(pl.col("SHOT_ZONE_BASIC") == "Restricted Area").mean(),
+                 three_share=(pl.col("value") == 3).mean(),
+                 n_three=(pl.col("value") == 3).sum(),
+                 three_xmake=pl.col("xmake").filter(pl.col("value") == 3).mean()))
+
+
+def resid_on_mix(t: pl.DataFrame) -> np.ndarray:
+    """xPPS residual after OLS on rim share and three-point share."""
+    A = np.column_stack([np.ones(t.height), t["rim_share"].to_numpy(),
+                         t["three_share"].to_numpy()])
+    yv = t["xpps"].to_numpy()
+    coef, *_ = np.linalg.lstsq(A, yv, rcond=None)
+    return yv - A @ coef
 
 
 def prepare(path: Path) -> pl.DataFrame:
@@ -92,15 +143,32 @@ def main() -> int:
                                       .abs().max()),
             "log_loss": log_loss(pred, y[season]),
         })
-    metrics = pl.DataFrame(rows)
-    metrics.write_csv(OUT / "backtest_metrics.csv")
     pl.concat(cal_frames).write_csv(OUT / "backtest_calibration.csv")
-    print(metrics)
 
     # ---- 2. stability: refit per season, compare coefficients ---------------
     betas = {"2023-24": beta23}
     for season in HELD_OUT:
         betas[season] = m.logistic_irls(X[season], y[season])
+    # Each season's own refit, gated nowhere before: report its calibration.
+    own_gap = {}
+    for season in SEASONS:
+        cal = m.decile_calibration(m.predict_make(X[season], betas[season]),
+                                   y[season])
+        own_gap[season] = float((cal["mean_pred"] - cal["actual"]).abs().max())
+    metrics = pl.DataFrame(rows).with_columns(
+        own_fit_worst_decile_gap=pl.Series([own_gap[s] for s in SEASONS]))
+    metrics.write_csv(OUT / "backtest_metrics.csv")
+    print(metrics)
+
+    # ---- 2b. 5-fold game-grouped cross-validated calibration, 2023-24 -------
+    fold = cv_folds(frames["2023-24"]["GAME_ID"])
+    oof = np.empty(len(fold))
+    for k in range(CV_FOLDS):
+        tr, te = fold != k, fold == k
+        b = m.logistic_irls(X["2023-24"][tr], y["2023-24"][tr])
+        oof[te] = m.predict_make(X["2023-24"][te], b)
+    m.decile_calibration(oof, y["2023-24"]).write_csv(
+        OUT / "backtest_cv_calibration.csv")
     # shots_<season>: attempts with a nonzero value in the term's design
     # column, so a large drift can be read against how little data drives it
     drift = pl.DataFrame({
@@ -114,38 +182,77 @@ def main() -> int:
     drift.write_csv(OUT / "coefficient_drift.csv")
 
     # ---- 3. persistence: which shot skill repeats? --------------------------
-    tables = {}
+    tables, mixes, scored = {}, {}, {}
     for season in SEASONS:
         pred_own = m.predict_make(X[season], betas[season])
         f = frames[season].with_columns(
+            xmake=pl.Series(pred_own),
             xpts=pl.Series(pred_own) * pl.col("value"))
+        scored[season] = f
+        mixes[season] = player_mix(f)
         tables[season] = (m.player_table(f)
                           .filter(pl.col("fga") >= MIN_FGA)
                           .select("PLAYER_ID", "PLAYER_NAME", "fga", "pps",
-                                  "xpps", "making_100"))
+                                  "xpps", "making_100")
+                          .join(mixes[season], on="PLAYER_ID"))
 
     pairs = [("2023-24", "2024-25"), ("2024-25", "2025-26")]
     prows = []
+
+    def prow(pair: str, metric: str, a: np.ndarray, b: np.ndarray) -> dict:
+        r = float(np.corrcoef(a, b)[0, 1])
+        lo, hi = fisher_ci(r, len(a))
+        return {"pair": pair, "metric": metric, "r": r, "n": len(a),
+                "r_lo": lo, "r_hi": hi}
+
     for s1, s2 in pairs:
+        pair = f"{s1} to {s2}"
         j = tables[s1].join(tables[s2], on="PLAYER_ID", suffix="_2")
         for metric in ["xpps", "making_100", "pps"]:
-            a = j[metric].to_numpy()
-            b = j[f"{metric}_2"].to_numpy()
-            prows.append({"pair": f"{s1} to {s2}", "metric": metric,
-                          "r": float(np.corrcoef(a, b)[0, 1]), "n": j.height})
+            prows.append(prow(pair, metric, j[metric].to_numpy(),
+                              j[f"{metric}_2"].to_numpy()))
+        # Role check 1: xPPS with each season's rim and three shares removed.
+        prows.append(prow(pair, "xpps_resid_mix",
+                          resid_on_mix(j), resid_on_mix(
+                              j.select(xpps="xpps_2", rim_share="rim_share_2",
+                                       three_share="three_share_2"))))
+        # Role check 2: mean xMake on threes alone, 100+ threes both seasons.
+        t3 = (mixes[s1].filter(pl.col("n_three") >= MIN_THREES)
+              .join(mixes[s2].filter(pl.col("n_three") >= MIN_THREES),
+                    on="PLAYER_ID", suffix="_2"))
+        prows.append(prow(pair, "three_xmake", t3["three_xmake"].to_numpy(),
+                          t3["three_xmake_2"].to_numpy()))
     persistence = pl.DataFrame(prows)
     persistence.write_csv(OUT / "persistence.csv")
     print(persistence)
 
     # ---- 4. clock decomposition replication on unseen seasons ---------------
-    clock_frames = []
+    secs = pl.col("MINUTES_REMAINING") * 60 + pl.col("SECONDS_REMAINING")
+    bucket = (pl.when(secs <= 4).then(pl.lit("00-04s (rush)"))
+              .when(secs <= 24).then(pl.lit("05-24s"))
+              .when(secs <= 36).then(pl.lit("25-36s (2-for-1 window)"))
+              .otherwise(pl.lit("37s+")))
+    clock_frames, step_frames = [], []
     for season in SEASONS:
-        pred_own = m.predict_make(X[season], betas[season])
-        f = frames[season].with_columns(
-            xpts=pl.Series(pred_own) * pl.col("value"))
-        clock_frames.append(m.clock_decomposition(f)
-                            .with_columns(season=pl.lit(season)))
+        f = scored[season]
+        c = m.clock_decomposition(f)
+        clock_frames.append(c.with_columns(season=pl.lit(season)))
+        heaves = (f.with_columns(bucket=bucket)
+                  .group_by("bucket")
+                  .agg(n_long=(pl.col("SHOT_DISTANCE") >= HEAVE_LONG_FT).sum()))
+        b = c.filter(pl.col("bucket") == BASE_BUCKET).row(0, named=True)
+        step_frames.append(
+            c.join(heaves, on="bucket")
+            .with_columns(
+                season=pl.lit(season),
+                selection_100=(pl.col("xpps") - b["xpps"]) * 100,
+                execution_step_100=pl.col("execution_100") - b["execution_100"],
+                total_100=(pl.col("pps") - b["pps"]) * 100)
+            .select("season", "bucket", "n", "n_long", "selection_100",
+                    "execution_step_100", "total_100")
+            .sort("bucket"))
     pl.concat(clock_frames).write_csv(OUT / "clock_backtest.csv")
+    pl.concat(step_frames).write_csv(OUT / "clock_steps.csv")
 
     # ---- gates --------------------------------------------------------------
     totals24 = m.pbp_shot_totals(DATA / "nbastats_2024.csv")

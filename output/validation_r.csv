@@ -1,0 +1,6 @@
+check,value,threshold,passed
+FGA matches play-by-play count (relative),1.828947669234814e-5,0.002,TRUE
+FGM matches play-by-play count (relative),2.8917892463997223e-5,0.002,TRUE
+3PM matches play-by-play count (relative),3.166561114629513e-5,0.002,TRUE
+max decile |predicted - actual| make rate,0.009783367897982231,0.01,TRUE
+league mean xPTS equals mean actual PTS,8.76782521896935e-6,0.005,TRUE

@@ -12,10 +12,12 @@ Questions:
   2. PLAYERS    — selection vs making decomposition for WNBA players
                   (face-validity check on names).
   3. INVARIANCE — does the NBA persistence result (selection repeats,
-                  making half-repeats) hold in a different league? If yes,
-                  that is a statement about basketball, not about the NBA.
+                  making half-repeats) hold in a different league? With
+                  n = 50 the answer is "consistent, not confirmed".
 
-Python-only extension on top of the reconciled core model (02).
+R/07_wnba.R rebuilds every table here from the raw shot files. The WNBA
+persistence rows carry Fisher 95% intervals: with n = 50 they overlap,
+so this league alone cannot establish the NBA's ordering.
 
 Run: python python/07_wnba.py    (harvests are cached by 01)
 """
@@ -120,10 +122,15 @@ def main() -> int:
     # ---- 3. persistence, same design as the NBA backtest --------------------
     j = tables["2024"].join(tables["2025"], on="PLAYER_ID", suffix="_2")
     prows = []
+    z975 = 1.959963984540054          # same constant as 06 and the R side
     for metric in ["xpps", "making_100", "pps"]:
         a, b = j[metric].to_numpy(), j[f"{metric}_2"].to_numpy()
+        r = float(np.corrcoef(a, b)[0, 1])
+        se = 1.0 / np.sqrt(j.height - 3)          # Fisher z, unit: player
         prows.append({"pair": "WNBA 2024 to 2025", "metric": metric,
-                      "r": float(np.corrcoef(a, b)[0, 1]), "n": j.height})
+                      "r": r, "n": j.height,
+                      "r_lo": float(np.tanh(np.arctanh(r) - z975 * se)),
+                      "r_hi": float(np.tanh(np.arctanh(r) + z975 * se))})
     persistence = pl.DataFrame(prows)
     persistence.write_csv(OUT / "wnba_persistence.csv")
     print(persistence)

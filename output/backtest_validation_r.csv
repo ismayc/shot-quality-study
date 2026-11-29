@@ -1,0 +1,5 @@
+check,value,threshold,passed
+2024-25 FGA matches independent play-by-play (relative),1.3665558238054024e-5,0.002,TRUE
+2024-25 FGM matches independent play-by-play (relative),1.949925902815693e-5,0.002,TRUE
+2024-25 3PM matches independent play-by-play (relative),0,0.002,TRUE
+worst OUT-OF-SEASON decile gap (2023-24 model),0.013987250561794728,0.02,TRUE

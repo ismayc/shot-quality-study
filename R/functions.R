@@ -126,19 +126,88 @@ player_table <- function(df) {
     dplyr::arrange(dplyr::desc(making_100))
 }
 
-#' Selection vs execution by seconds left in the period.
-clock_decomposition <- function(df) {
-  secs <- df$MINUTES_REMAINING * 60 + df$SECONDS_REMAINING
-  bucket <- dplyr::case_when(
+#' Seconds-left window of each shot (the clock tables' buckets).
+clock_bucket <- function(minutes, seconds) {
+  secs <- minutes * 60 + seconds
+  dplyr::case_when(
     secs <= 4 ~ "00-04s (rush)",
     secs <= 24 ~ "05-24s",
     secs <= 36 ~ "25-36s (2-for-1 window)",
     TRUE ~ "37s+")
+}
+
+#' Selection vs execution by seconds left in the period.
+clock_decomposition <- function(df) {
   df |>
-    dplyr::mutate(bucket = bucket) |>
+    dplyr::mutate(bucket = clock_bucket(MINUTES_REMAINING, SECONDS_REMAINING)) |>
     dplyr::group_by(bucket) |>
     dplyr::summarise(n = dplyr::n(), pps = mean(points), xpps = mean(xpts),
                      .groups = "drop") |>
     dplyr::mutate(execution_100 = (pps - xpps) * 100) |>
     dplyr::arrange(bucket)
+}
+
+# ---- helpers for the extension scripts (05 to 08, 11) ----------------------
+# Each extension script reads the raw shot files itself, so no R table is
+# built from a Python output.
+
+NUMERIC_COLS <- c("SHOT_DISTANCE", "LOC_X", "LOC_Y", "PERIOD",
+                  "MINUTES_REMAINING", "SECONDS_REMAINING", "SHOT_MADE_FLAG",
+                  "PLAYER_ID")
+Z975 <- stats::qnorm(0.975)
+
+#' Read a ShotChartDetail CSV and add value, action family, and points.
+read_shots <- function(path) {
+  readr::read_csv(path, col_types = readr::cols(.default = "c"),
+                  progress = FALSE) |>
+    dplyr::mutate(
+      dplyr::across(dplyr::any_of(NUMERIC_COLS), as.numeric),
+      value = dplyr::if_else(SHOT_TYPE == "3PT Field Goal", 3, 2),
+      action_family = action_family(ACTION_TYPE),
+      points = SHOT_MADE_FLAG * value)
+}
+
+#' Price every shot with the given coefficients: xmake and xpts columns.
+price_shots <- function(df, beta) {
+  p <- predict_make(design_matrix(df), beta)
+  df |> dplyr::mutate(xmake = p, xpts = p * value)
+}
+
+#' Worst decile gap of a calibration table.
+worst_gap <- function(cal) max(abs(cal$mean_pred - cal$actual))
+
+#' FGA, FGM, and 3PM counted from a season play-by-play file.
+pbp_shot_totals <- function(path) {
+  pbp <- readr::read_csv(path, col_types = readr::cols(.default = "c"),
+                         col_select = c(EVENTMSGTYPE, HOMEDESCRIPTION,
+                                        VISITORDESCRIPTION),
+                         progress = FALSE) |>
+    dplyr::mutate(type = as.integer(EVENTMSGTYPE),
+                  three = dplyr::coalesce(stringr::str_detect(HOMEDESCRIPTION, "3PT"), FALSE) |
+                    dplyr::coalesce(stringr::str_detect(VISITORDESCRIPTION, "3PT"), FALSE))
+  list(fga = sum(pbp$type %in% c(1L, 2L)),
+       fgm = sum(pbp$type == 1L, na.rm = TRUE),
+       fg3m = sum(pbp$type == 1L & pbp$three, na.rm = TRUE))
+}
+
+#' Relative gaps of shot-file totals against play-by-play totals.
+pbp_gaps <- function(shots, totals) {
+  c(fga = abs(nrow(shots) - totals$fga) / totals$fga,
+    fgm = abs(sum(shots$SHOT_MADE_FLAG) - totals$fgm) / totals$fgm,
+    fg3m = abs(sum(shots$value == 3 & shots$SHOT_MADE_FLAG == 1) - totals$fg3m) /
+      totals$fg3m)
+}
+
+#' Pearson r with a Fisher-z 95% interval (unit: player).
+fisher_row <- function(a, b) {
+  r <- stats::cor(a, b)
+  se <- 1 / sqrt(length(a) - 3)
+  tibble::tibble(r = r, n = length(a),
+                 r_lo = tanh(atanh(r) - Z975 * se),
+                 r_hi = tanh(atanh(r) + Z975 * se))
+}
+
+#' Normal-normal empirical Bayes hyperparameters by method of moments.
+eb_hyper <- function(obs, se) {
+  list(mu = mean(obs), tau2 = max(0, stats::var(obs) - mean(se^2)))
 }

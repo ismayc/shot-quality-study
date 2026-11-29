@@ -46,6 +46,24 @@ bind_rows(
   arrange(shot) |>
   readr::write_csv(file.path(out, "shot_prices_r.csv"))
 
+# ---- validation gates (same checks and thresholds as the Python side) -------
+pbp <- pbp_shot_totals(file.path(root, "..", "lineup-valuation-study", "data",
+                                 "pbp_bulk", "nbastats_2023.csv"))
+gaps <- pbp_gaps(shots, pbp)
+tibble(
+  check = c("FGA matches play-by-play count (relative)",
+            "FGM matches play-by-play count (relative)",
+            "3PM matches play-by-play count (relative)",
+            "max decile |predicted - actual| make rate",
+            "league mean xPTS equals mean actual PTS"),
+  value = c(gaps[["fga"]], gaps[["fgm"]], gaps[["fg3m"]],
+            worst_gap(decile_calibration(pred, y)),
+            abs(mean(shots$xpts) - mean(shots$points))),
+  threshold = c(2e-3, 2e-3, 2e-3, 0.01, 0.005)
+) |>
+  mutate(passed = value <= threshold) |>
+  readr::write_csv(file.path(out, "validation_r.csv"))
+
 # ---- figures (ggplot mirrors of the plotly versions) ------------------------
 fig <- file.path(root, "figures")
 dir.create(fig, showWarnings = FALSE)

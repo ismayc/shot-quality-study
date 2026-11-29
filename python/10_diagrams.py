@@ -208,6 +208,8 @@ def dg_trust_diet(layout: str) -> fd.Diagram:
     mae_eb = met.filter(pl.col("method").str.starts_with("eb"))["mae"][0]
     mae_nv = met.filter(pl.col("method").str.starts_with("naive"))["mae"][0]
     gain = 1 - mae_eb / mae_nv
+    mae_sh = met.filter(pl.col("method").str.starts_with("pps shrink"))["mae"][0]
+    gain_sh = 1 - mae_eb / mae_sh
     # The season's top shot-maker (dg1's player) against the most-shrunk shooter.
     hiw = proj.sort("making_100", descending=True).row(0, named=True)
     low = proj.sort("weight").row(0, named=True)
@@ -314,6 +316,11 @@ def dg_trust_diet(layout: str) -> fd.Diagram:
     res = (f"Across all {proj.height} players, the rule's average miss is "
            f"{gain:.1%} smaller than carrying raw points per shot forward.")
     end = lines(d, pad, y3 + s + 10, res, W - 2 * pad, s, weight="600")
+    tie = (f"Shrinking raw points per shot toward the league mean, with no split, "
+           f"misses by about the same (the rule's miss is {abs(gain_sh):.1%} "
+           f"{'smaller' if gain_sh >= 0 else 'larger'}): the gain comes from "
+           f"shrinking. The split says which part to trust.")
+    end = lines(d, pad, end + s + 10, tie, W - 2 * pad, s, fill="ink2")
     d.h = end + 16
     return d
 

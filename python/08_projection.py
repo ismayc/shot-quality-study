@@ -23,7 +23,16 @@ pairs (2023-24 -> 2024-25, 2024-25 -> 2025-26), players with 300+ FGA in
 both seasons, each season's making measured under its own refit model
 (same protocol as 06, so level drift cannot leak in).
 
-Python-only extension on top of the reconciled core model (02), like 06/07.
+A third baseline, added after the review of November 28, 2026: the same
+normal-normal shrinkage applied to raw PPS itself, with no selection and
+making split (each player's own SE of points per shot, method-of-moments
+tau, league-mean target, source season only). It asks whether the
+decomposition adds accuracy beyond plain regression to the mean. On these
+two pairs it does not: the raw-PPS shrink matches the EB rule, so the
+decomposition's value is in reading which part to trust, not in a lower
+error. The intervals on these comparisons are in 11_intervals.py.
+
+R/08_projection.R rebuilds every table here from the raw shot files.
 
 Run: python python/08_projection.py   (after 02_model.py; data cached)
 """
@@ -104,7 +113,11 @@ def main() -> int:
             beta = m.logistic_irls(X, y)
         f = df.with_columns(xpts=pl.Series(m.predict_make(X, beta))
                             * pl.col("value"))
-        tables[season] = m.player_table(f).filter(pl.col("fga") >= MIN_FGA)
+        # SE of raw points per shot, for the raw-PPS shrinkage baseline.
+        pps_se = (f.group_by("PLAYER_ID")
+                  .agg(pps_se=pl.col("points").std() / pl.len().sqrt()))
+        tables[season] = (m.player_table(f).filter(pl.col("fga") >= MIN_FGA)
+                          .join(pps_se, on="PLAYER_ID"))
         print(f"{season}: {tables[season].height} players with "
               f"{MIN_FGA}+ FGA")
 
@@ -115,8 +128,11 @@ def main() -> int:
         pool = tables[s1]
         _, mu, tau2, _ = eb_posterior(pool["making_100"].to_numpy(),
                                       pool["making_100_se"].to_numpy())
+        _, mu_p, tau2_p, _ = eb_posterior(pool["pps"].to_numpy(),
+                                          pool["pps_se"].to_numpy())
         hyper_rows.append({"season": s1, "mu_making_100": mu, "tau2": tau2,
                            "tau": float(np.sqrt(tau2)),
+                           "mu_pps": mu_p, "tau_pps": float(np.sqrt(tau2_p)),
                            "n_pool": pool.height})
         # ... applied to the players observable in both seasons.
         j = (pool.join(tables[s2].select("PLAYER_ID", "pps"),
@@ -125,22 +141,28 @@ def main() -> int:
         se = j["making_100_se"].to_numpy()
         w = tau2 / (tau2 + se ** 2)
         making_eb = mu + w * (obs - mu)
+        w_p = tau2_p / (tau2_p + j["pps_se"].to_numpy() ** 2)
+        pps_shrunk = mu_p + w_p * (j["pps"].to_numpy() - mu_p)
         xpps = j["xpps"].to_numpy()
         actual = j["pps_next"].to_numpy()
         preds = {
             "eb (diet + shrunken making)": xpps + making_eb / 100,
             "naive carry-forward (raw pps)": j["pps"].to_numpy(),
             "diet-only (xpps + league making)": xpps + mu / 100,
+            "pps shrink (raw pps to league mean, no split)": pps_shrunk,
         }
         for method, pred in preds.items():
             metric_rows.append(error_row(pair, method, pred, actual))
         proj_frames.append(j.select("PLAYER_ID", "PLAYER_NAME", "fga", "pps",
-                                    "xpps", "making_100", "making_100_se")
+                                    "xpps", "making_100", "making_100_se",
+                                    "pps_se")
                            .with_columns(pair=pl.lit(pair),
                                          weight=pl.Series(w),
                                          making_eb=pl.Series(making_eb),
                                          proj_pps=pl.Series(preds[
                                              "eb (diet + shrunken making)"]),
+                                         weight_pps=pl.Series(w_p),
+                                         proj_pps_shrink=pl.Series(pps_shrunk),
                                          actual_pps_next=pl.Series(actual)))
 
     pl.concat(proj_frames).write_csv(OUT / "projection.csv")

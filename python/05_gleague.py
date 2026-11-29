@@ -10,9 +10,12 @@ schema (league_id="20") but almost nobody uses it. Two questions:
      PPS isolates a per-100 execution gap between the leagues, holding the
      shot profile fixed — a number the raw FG% comparison cannot give.
 
-Python-only exploration on top of the reconciled core model (02): the
-dual-implementation discipline covers the model itself; this reuses those
-exact functions by import.
+Exploratory, and ungated: the NBA 2023-24 coefficients are applied
+unchanged (not refit), and their worst decile gap on G League shots is
+above the 0.02 out-of-season line the NBA backtest uses. The two feeds also
+tag action types differently (pct_off_dribble, pct_jump_shot), which can
+move the xPPS comparison. R/05_gleague.R rebuilds both tables from the raw
+shot files; the game-clustered intervals are in 11_intervals.py.
 
 Run: python python/05_gleague.py    (after 02_model.py)
 """
@@ -74,6 +77,9 @@ def league_row(name: str, df: pl.DataFrame, pred: np.ndarray) -> dict:
         "xpps_nba_model": float((pred * df["value"].to_numpy()).mean()),
         "pct_three": float((df["value"] == 3).mean()),
         "pct_rim": float((df["SHOT_ZONE_BASIC"] == "Restricted Area").mean()),
+        # scorer tagging: pull-up / step-back family vs the plain "Jump Shot"
+        "pct_off_dribble": float((df["action_family"] == "off_dribble").mean()),
+        "pct_jump_shot": float((df["ACTION_TYPE"] == "Jump Shot").mean()),
     }
 
 
