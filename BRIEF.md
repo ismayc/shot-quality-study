@@ -82,7 +82,8 @@ NBA.
   (1.4 points out of season, 1.5 in the WNBA, 3.2 for the
   G League transfer), and **backtested on two seasons the model never saw**.
 - Shot *selection* and shot *making* are separate, measurable skills, and
-  only selection reliably repeats year over year (r ≈ 0.9 vs ≈ 0.6) in the
+  selection repeats year over year more reliably than making (r ≈ 0.9
+  vs ≈ 0.6) in the
   NBA; the WNBA is consistent on a small sample. The empirical-Bayes
   projection beats naive carry-forward by 10% to 11% out of sample on two
   season pairs, and a plain regression to the mean does as well.
