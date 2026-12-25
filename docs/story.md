@@ -23,7 +23,7 @@ seasons, the G League, and the WNBA.
 <!-- /gen:tile-projection -->
 <div class="tile"><div class="label">Corner threes</div>
 <div class="value">25.5% &rarr; 12.9%</div>
-<div class="sub">Share of all threes, NBA versus WNBA, consistent with shot selection following the rulebook.</div></div>
+<div class="sub">Share of all threes, NBA 2024-25 versus WNBA 2025, consistent with shot selection following the rulebook.</div></div>
 </div>
 
 <div class="eyebrow beat">The price check</div>
@@ -51,25 +51,30 @@ edge also holds how open their shots were. The best-diet list is
 rim-runners like Gafford, whose value is standing in the right place.
 Box-score efficiency mixes the two; this separates them.
 
-{{svg:dg1_two_skills|How the decomposition works. The model prices every shot from where and how it was taken; a player's points per shot then split into selection (the price of the shots he takes, against the league average) and making (what he scores above that price). Jokić takes slightly cheaper shots than average and makes far more of them than their price says. Gobert takes the most valuable diet of any qualifying player and scores slightly below its price.}}
+{{svg:dg1_two_skills|How the decomposition works. The model prices every shot from where and how it was taken; a player's points per shot then split into selection (the price of the shots he takes, against the league average) and making (what he scores above that price). Jokić takes cheaper shots than average and makes far more of them than their price says. Gobert takes the most valuable diet of any qualifying player and scores below its price.}}
 
 {{fig:fig2_selection_vs_making_py|Every qualifying player placed by shot selection (x) and shot-making (y). The figure that makes the decomposition concrete: the upper region is shot-makers, the right region is diet merchants, and the near-empty upper-right is the superstar corner. Two different skills, two different leaderboards, one chart.}}
 
 <div class="eyebrow beat">The clock</div>
 
-## Heaves are doubly bad. The 2-for-1 shots are well chosen but score less.
+## Final-four-second shots are doubly bad. Shots in the 2-for-1 window are priced near normal but score less.
 
 <!-- gen:clock-text -->
 The model's most quotable tactical result comes from what was left out of
 it. Because the clock is not a feature, end-of-period effects appear in
-the residuals, where they decompose: final-four-second heaves are worse
-shots (-16.9 expected points per 100 by selection, 95% interval -17.9 to -15.9) *and* worse-executed shots (a further -22.3 per 100, -25.5 to -19.2). In the 2-for-1
-launch window at 25 to 36 seconds, the shots chosen are priced almost as
+the residuals, where they decompose: shots in the final four seconds of a
+period (all of them, not only long heaves) are worse
+shots (-16.9 expected points per 100 by selection, 95% interval -17.9 to -15.9) *and* worse-executed shots (a further -22.3 per 100, -25.5 to -19.2). The 2-for-1
+launch window here holds every shot taken with 25 to 36 seconds left in
+any period, overtime included, not identified 2-for-1 possessions. Those
+shots are priced almost as
 well as normal play (-0.8 per 100, -1.5 to -0.1), but they still
 score 1.031 points per shot against 1.104, a drop of -7.3 per 100 (-10.6 to -4.1), almost all of it
 execution, about as much as other late-clock shots lose. The sibling
-play-by-play study's eFG-proxy finding holds for shot selection only.
-Intervals resample whole games.
+play-by-play study, which keeps periods 1 to 3 only, reports a small
+shot-quality cost for the 2-for-1 from its eFG proxy. This model splits
+a drop of that kind: almost none of it is shot price, and most of it is
+execution. Intervals resample whole games.
 <!-- /gen:clock-text -->
 
 {{svg:dg3_clock_split|End-of-period shots measured against normal play in two steps: selection (are the shots cheaper?) and execution (do they go in less often than their price?). In the final four seconds both steps drop. In the 2-for-1 window the selection step is close to zero, but its shots still convert below their price, by about as much as other late-clock shots, so the window costs points even though it costs almost no shot quality.}}
@@ -121,7 +126,7 @@ gate) shows a structural pattern consistent with shot selection following
 the rulebook. It is one comparison of two leagues that differ in many ways,
 so it does not test the cause. The WNBA's three-point line is nearly uniform (the corner
 discount that defines NBA geometry barely exists), and corner threes are
-12.9% of WNBA threes versus 25.5% in the NBA.
+12.9% of WNBA threes in 2025 versus 25.5% in the NBA in 2024-25.
 
 {{svg:dg4_corner_courts|Why the corner economy looks like a rulebook effect. In the NBA the three-point line runs straight along each sideline, closer to the basket than the arc, and corner threes are taken from there. The WNBA line sits at nearly the same distance all the way round, and its corner share of threes is about half the NBA's.}}
 

@@ -187,9 +187,9 @@ game-clustered bootstrap 95% intervals (1,230 games, 4,000 draws). The old
 
 ### The 2-for-1 window, re-tested with a real shot-quality model
 
-`../playbyplay-study` concluded the <abbr title="Shooting early with 25-36 seconds left in a period so your team gets two possessions to the opponent's one before the buzzer.">2-for-1</abbr> adds a possession at no
-shot-quality cost, measured there with an <abbr title="Effective field-goal percentage: field-goal percentage with made threes counted 1.5x, putting twos and threes on one points scale.">eFG</abbr> proxy. This model splits that
-claim in two. **Selection:** shots launched in the 25-36s window price at
+`../playbyplay-study` reports that the <abbr title="Shooting early with 25-36 seconds left in a period so your team gets two possessions to the opponent's one before the buzzer.">2-for-1</abbr>'s early shot carries a small
+shot-quality cost, measured there with an <abbr title="Effective field-goal percentage: field-goal percentage with made threes counted 1.5x, putting twos and threes on one points scale.">eFG</abbr> proxy on periods 1 to 3 only.
+This model splits a drop of that kind in two. **Selection:** shots launched in the 25-36s window price at
 1.089 <abbr title="Expected points per shot - the model's fair price of a shot diet: what an average shooter would score on the same attempts, judged from location and shot type alone, before knowing what went in.">xPPS</abbr> vs 1.097 in normal play, a selection step
 of -0.8 [-1.5, -0.1] points per 100 shots. The clock-step intervals resample
 games with the model coefficients held fixed, so model uncertainty is not in
@@ -204,9 +204,10 @@ normal play, a step of -6.5 [-9.7, -3.2]). The 05-24s window shows a similar
 execution step (-6.3 [-9.7, -2.9]), so this looks like a late-period drop
 shared with other late-clock shots, not one specific to the <abbr title="Shooting early with 25-36 seconds left in a period so your team gets two possessions to the opponent's one before the buzzer.">2-for-1</abbr>; this
 study does not separate the two. The window also holds every shot taken in
-it, not identified <abbr title="Shooting early with 25-36 seconds left in a period so your team gets two possessions to the opponent's one before the buzzer.">2-for-1</abbr> possessions. So the proxy's conclusion holds for
-shot selection only: the shots chosen cost almost nothing in price, but they
-score fewer points.
+it in any period, the fourth quarter and overtime included, not identified
+<abbr title="Shooting early with 25-36 seconds left in a period so your team gets two possessions to the opponent's one before the buzzer.">2-for-1</abbr> possessions, so its sample is not the sibling study's. Within that
+window, almost none of the drop is shot price and most of it is execution:
+the shots chosen cost almost nothing in price, but they score fewer points.
 
 ### G League extension: same shots, one league down
 
@@ -255,8 +256,8 @@ without refitting:
   largest drifts are `area_back_court` and `zone_backcourt`, terms with only 29-555 shots a
   season; every substantive term is stable.
 - **The clock execution step replicates; the selection step does not.** The
-  final-4s execution penalty is -23.3 to -20.4
-  per 100 across all three seasons fit independently. The final-4s selection
+  final-4s execution step against normal play is -23.9 to
+  -21.1 per 100 across all three seasons fit independently. The final-4s selection
   step is -16.9, -18.3, -6.2 per 100 by season, and the 2025-26 file holds far
   fewer end-of-period heaves (shots of 36+ ft in the final four
   seconds: 568, 689, 59), the likely reason. The source check shows the play-by-play feed agrees, so this
@@ -300,8 +301,9 @@ diet, r ≈ .9) plus this season's <abbr title="Actual minus expected points per
 by its reliability**: normal-normal <abbr title="Estimate the spread of true skill across the league from the data, then pull each individual's noisy estimate toward the league mean in proportion to its noise.">empirical Bayes</abbr>, with each player's
 analytic SE and a method-of-moments estimate of the league's true-making
 spread (<abbr title="The estimated spread of true, noise-free skill across players (per 100 shots here); the knob that sets how hard empirical Bayes shrinks.">tau</abbr> ≈ 6.7-7.4 pts/100; mean <abbr title="The fraction of an observed number that survives empirical-Bayes regression: 1 means fully trusted, 0 means replaced by the league mean.">shrinkage weight</abbr>
-0.71, so even a full qualifying season keeps only about
-71% of its observed distance from the league mean). Three
+0.71: qualifying players keep on average about 71% of
+their observed distance from the league mean, with a range of 42% to
+90%, and players with more shots keep more). Three
 baselines: weight 1 for everyone is naive carry-forward of raw <abbr title="Points per shot: total points on field-goal attempts divided by attempts. Free throws excluded.">PPS</abbr>, weight
 0 is diet-only, and the third shrinks raw <abbr title="Points per shot: total points on field-goal attempts divided by attempts. Free throws excluded.">PPS</abbr> itself toward the league mean
 by its own noise, with no selection and making split (plain regression to
@@ -339,11 +341,11 @@ gate. Three findings:
   consistent with shot selection following the rulebook; it is one
   comparison of two leagues that differ in many ways besides the line, so
   it does not test the cause.
-- **The WNBA is mid-3-revolution, moving fast.** Mid-range share fell from
-  16.8% to 13.8% in one season
-  (NBA 2024-25: 9.7%); three-point share rose from
-  33.5% to 36.0%. The league is tracing
-  the NBA's 2015-2020 curve at roughly the same speed. Also structural:
+- **The WNBA shot mix moved toward threes from 2024 to 2025.** Mid-range
+  share fell from 16.8% to 13.8% in
+  one season (NBA 2024-25: 9.7%); three-point share rose
+  from 33.5% to 36.0%. That is one
+  season-to-season change with no interval, not a measured trend. Also structural:
   44 dunks per 1,000 NBA shots vs
   0 in the WNBA. Rim conversion differs
   (66% vs 63%) for reasons the action

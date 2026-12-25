@@ -14,12 +14,14 @@ separates them, which matters when you're deciding whether a shooter's cold
 season is bad shots or bad shooting.
 
 <!-- gen:fo-clock -->
-One tactical read: end-of-period heaves aside, the shots taken in the
-two-for-one window are priced almost as well as normal play (about
+One tactical read: final-four-second shots aside, the shots taken in the
+two-for-one window (every shot with 25 to 36 seconds left in any period)
+are priced almost as well as normal play (about
 0.8 points per hundred shots lower), but they score about
 7 points per hundred fewer, a late-period execution drop shared
-with other late-clock shots. The earlier possession-count finding holds
-for shot selection, not for points scored.
+with other late-clock shots. The earlier possession-count study reports
+a small shot-quality cost for the two-for-one; this model puts almost
+none of such a drop in shot price and most of it in execution.
 <!-- /gen:fo-clock -->
 
 <!-- gen:fo-projection -->
@@ -88,7 +90,7 @@ NBA.
   projection beats naive carry-forward by 10% to 11% out of sample on two
   season pairs, and a plain regression to the mean does as well.
 - End-of-period shots are bad for two separable reasons; shots in the
-  2-for-1 window are well chosen but score less, like other late-clock
+  2-for-1 window are priced near normal play but score less, like other late-clock
   shots; and where the corner-three distance discount does not exist
   (WNBA), the corner economy vanishes, consistent with the rulebook.
 <!-- /gen:exec-bullets -->

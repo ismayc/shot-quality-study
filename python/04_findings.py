@@ -146,10 +146,12 @@ def backtest_section() -> str:
     ins = bt.filter(~pl.col("held_out")).row(0, named=True)
     oos = bt.filter(pl.col("held_out"))
     p = pers()
-    clock = pl.read_csv(OUT / "clock_backtest.csv")
-    rush = clock.filter(pl.col("bucket") == RUSH)
-    rush_range = (float(rush["execution_100"].min()),
-                  float(rush["execution_100"].max()))
+    # The execution STEP against normal play (clock_steps.csv), the same
+    # measure as the selection steps quoted beside it and the story's
+    # in-sample step; not the execution level (actual minus price).
+    rush = steps().filter(pl.col("bucket") == RUSH)
+    rush_range = (float(rush["execution_step_100"].min()),
+                  float(rush["execution_step_100"].max()))
     seasons_line = "; ".join(
         f"{r['season']}: worst decile {r['worst_decile_gap']:.3f}"
         for r in oos.iter_rows(named=True))
@@ -200,8 +202,8 @@ without refitting:
   largest drifts are {drift_terms}, terms with only {drift_shots} shots a
   season; every substantive term is stable.
 - **The clock execution step replicates; the selection step does not.** The
-  final-4s execution penalty is {rush_range[0]:+.1f} to {rush_range[1]:+.1f}
-  per 100 across all three seasons fit independently. The final-4s selection
+  final-4s execution step against normal play is {rush_range[0]:+.1f} to
+  {rush_range[1]:+.1f} per 100 across all three seasons fit independently. The final-4s selection
   step is {rush_sel} per 100 by season, and the 2025-26 file holds far
   fewer end-of-period heaves (shots of {heave_ft()}+ ft in the final four
   seconds: {rush_long}), the likely reason. The source check shows the play-by-play feed agrees, so this
@@ -255,6 +257,7 @@ def projection_section() -> str:
         for pair in pairs)
     tau_lo, tau_hi = float(hyper["tau"].min()), float(hyper["tau"].max())
     w_mean = float(proj["weight"].mean())
+    w_lo, w_hi = float(proj["weight"].min()), float(proj["weight"].max())
     b = int(iv("EB gain vs naive carry-forward", pairs[0])["B"])
 
     return f"""### From finding to decision rule: an empirical-Bayes projection
@@ -265,8 +268,9 @@ diet, r ≈ .9) plus this season's shot-making shrunk toward the league mean
 by its reliability**: normal-normal empirical Bayes, with each player's
 analytic SE and a method-of-moments estimate of the league's true-making
 spread (tau ≈ {tau_lo:.1f}-{tau_hi:.1f} pts/100; mean shrinkage weight
-{w_mean:.2f}, so even a full qualifying season keeps only about
-{w_mean:.0%} of its observed distance from the league mean). Three
+{w_mean:.2f}: qualifying players keep on average about {w_mean:.0%} of
+their observed distance from the league mean, with a range of {w_lo:.0%} to
+{w_hi:.0%}, and players with more shots keep more). Three
 baselines: weight 1 for everyone is naive carry-forward of raw PPS, weight
 0 is diet-only, and the third shrinks raw PPS itself toward the league mean
 by its own noise, with no selection and making split (plain regression to
@@ -334,11 +338,11 @@ gate. Three findings:
   consistent with shot selection following the rulebook; it is one
   comparison of two leagues that differ in many ways besides the line, so
   it does not test the cause.
-- **The WNBA is mid-3-revolution, moving fast.** Mid-range share fell from
-  {w24['pct_midrange']:.1%} to {w25['pct_midrange']:.1%} in one season
-  (NBA 2024-25: {nba['pct_midrange']:.1%}); three-point share rose from
-  {w24['pct_three']:.1%} to {w25['pct_three']:.1%}. The league is tracing
-  the NBA's 2015-2020 curve at roughly the same speed. Also structural:
+- **The WNBA shot mix moved toward threes from 2024 to 2025.** Mid-range
+  share fell from {w24['pct_midrange']:.1%} to {w25['pct_midrange']:.1%} in
+  one season (NBA 2024-25: {nba['pct_midrange']:.1%}); three-point share rose
+  from {w24['pct_three']:.1%} to {w25['pct_three']:.1%}. That is one
+  season-to-season change with no interval, not a measured trend. Also structural:
   {nba['dunks_per_1000']:.0f} dunks per 1,000 NBA shots vs
   {w25['dunks_per_1000']:.0f} in the WNBA. Rim conversion differs
   ({nba['rim_make']:.0%} vs {w25['rim_make']:.0%}) for reasons the action
@@ -493,9 +497,9 @@ eFG-only view could not separate those two effects.
 
 ### The 2-for-1 window, re-tested with a real shot-quality model
 
-`../playbyplay-study` concluded the 2-for-1 adds a possession at no
-shot-quality cost, measured there with an eFG proxy. This model splits that
-claim in two. **Selection:** shots launched in the 25-36s window price at
+`../playbyplay-study` reports that the 2-for-1's early shot carries a small
+shot-quality cost, measured there with an eFG proxy on periods 1 to 3 only.
+This model splits a drop of that kind in two. **Selection:** shots launched in the 25-36s window price at
 {tfo["xpps"]:.3f} xPPS vs {base["xpps"]:.3f} in normal play, a selection step
 of {f100(tfo_sel)} points per 100 shots. The clock-step intervals resample
 games with the model coefficients held fixed, so model uncertainty is not in
@@ -510,9 +514,10 @@ normal play, a step of {f100(tfo_exe)}). The 05-24s window shows a similar
 execution step ({f100(mid_exe)}), so this looks like a late-period drop
 shared with other late-clock shots, not one specific to the 2-for-1; this
 study does not separate the two. The window also holds every shot taken in
-it, not identified 2-for-1 possessions. So the proxy's conclusion holds for
-shot selection only: the shots chosen cost almost nothing in price, but they
-score fewer points.
+it in any period, the fourth quarter and overtime included, not identified
+2-for-1 possessions, so its sample is not the sibling study's. Within that
+window, almost none of the drop is shot price and most of it is execution:
+the shots chosen cost almost nothing in price, but they score fewer points.
 
 {gleague_section()}{backtest_section()}{projection_section()}{wnba_section()}### Honest limitations
 
@@ -589,20 +594,25 @@ def story_regions() -> dict[str, str]:
         "clock-text": (
             "The model's most quotable tactical result comes from what was left out of\n"
             "it. Because the clock is not a feature, end-of-period effects appear in\n"
-            "the residuals, where they decompose: final-four-second heaves are worse\n"
+            "the residuals, where they decompose: shots in the final four seconds of a\n"
+            "period (all of them, not only long heaves) are worse\n"
             f"shots ({c['rush_sel']['estimate']:+.1f} expected points per 100 by selection, "
             f"95% interval {c['rush_sel']['lo95']:+.1f} to {c['rush_sel']['hi95']:+.1f}) *and* "
             f"worse-executed shots (a further {c['rush_exe']['estimate']:+.1f} per 100, "
-            f"{c['rush_exe']['lo95']:+.1f} to {c['rush_exe']['hi95']:+.1f}). In the 2-for-1\n"
-            "launch window at 25 to 36 seconds, the shots chosen are priced almost as\n"
+            f"{c['rush_exe']['lo95']:+.1f} to {c['rush_exe']['hi95']:+.1f}). The 2-for-1\n"
+            "launch window here holds every shot taken with 25 to 36 seconds left in\n"
+            "any period, overtime included, not identified 2-for-1 possessions. Those\n"
+            "shots are priced almost as\n"
             f"well as normal play ({c['tfo_sel']['estimate']:+.1f} per 100, "
             f"{c['tfo_sel']['lo95']:+.1f} to {c['tfo_sel']['hi95']:+.1f}), but they still\n"
             f"score {c['tfo']['pps']:.3f} points per shot against {c['base']['pps']:.3f}, "
             f"a drop of {c['tfo_tot']['estimate']:+.1f} per 100 "
             f"({c['tfo_tot']['lo95']:+.1f} to {c['tfo_tot']['hi95']:+.1f}), almost all of it\n"
             "execution, about as much as other late-clock shots lose. The sibling\n"
-            "play-by-play study's eFG-proxy finding holds for shot selection only.\n"
-            "Intervals resample whole games."),
+            "play-by-play study, which keeps periods 1 to 3 only, reports a small\n"
+            "shot-quality cost for the 2-for-1 from its eFG proxy. This model splits\n"
+            "a drop of that kind: almost none of it is shot price, and most of it is\n"
+            "execution. Intervals resample whole games."),
         "persistence-text": (
             "Then comes the question that turns a descriptive model into a projection\n"
             "tool: **which of these skills repeats?** Each season is scored with its\n"
@@ -658,12 +668,14 @@ def brief_regions() -> dict[str, str]:
     hi_gain = max(g1["estimate"], g2["estimate"])
     return {
         "fo-clock": (
-            "One tactical read: end-of-period heaves aside, the shots taken in the\n"
-            "two-for-one window are priced almost as well as normal play (about\n"
+            "One tactical read: final-four-second shots aside, the shots taken in the\n"
+            "two-for-one window (every shot with 25 to 36 seconds left in any period)\n"
+            "are priced almost as well as normal play (about\n"
             f"{abs(c['tfo_sel']['estimate']):.1f} points per hundred shots lower), but they score about\n"
             f"{abs(c['tfo_tot']['estimate']):.0f} points per hundred fewer, a late-period execution drop shared\n"
-            "with other late-clock shots. The earlier possession-count finding holds\n"
-            "for shot selection, not for points scored."),
+            "with other late-clock shots. The earlier possession-count study reports\n"
+            "a small shot-quality cost for the two-for-one; this model puts almost\n"
+            "none of such a drop in shot price and most of it in execution."),
         "fo-projection": (
             "Two follow-ups matter for player evaluation. Tested on two later seasons\n"
             "the model never saw, a player's shot **diet** repeats almost perfectly year\n"
@@ -713,7 +725,7 @@ def brief_regions() -> dict[str, str]:
             f"  projection beats naive carry-forward by {lo_gain:.0%} to {hi_gain:.0%} out of "
             "sample on two\n  season pairs, and a plain regression to the mean does as well.\n"
             "- End-of-period shots are bad for two separable reasons; shots in the\n"
-            "  2-for-1 window are well chosen but score less, like other late-clock\n"
+            "  2-for-1 window are priced near normal play but score less, like other late-clock\n"
             "  shots; and where the corner-three distance discount does not exist\n"
             "  (WNBA), the corner economy vanishes, consistent with the rulebook."),
     }
