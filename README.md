@@ -189,7 +189,8 @@ game-clustered bootstrap 95% intervals (1,230 games, 4,000 draws). The old
 
 `../playbyplay-study` reports that the <abbr title="Shooting early with 25-36 seconds left in a period so your team gets two possessions to the opponent's one before the buzzer.">2-for-1</abbr>'s early shot carries a small
 shot-quality cost, measured there with an <abbr title="Effective field-goal percentage: field-goal percentage with made threes counted 1.5x, putting twos and threes on one points scale.">eFG</abbr> proxy on periods 1 to 3 only.
-This model splits a drop of that kind in two. **Selection:** shots launched in the 25-36s window price at
+This model splits the drop in its own window (described at the end of
+this section) in two. **Selection:** shots launched in the 25-36s window price at
 1.089 <abbr title="Expected points per shot - the model's fair price of a shot diet: what an average shooter would score on the same attempts, judged from location and shot type alone, before knowing what went in.">xPPS</abbr> vs 1.097 in normal play, a selection step
 of -0.8 [-1.5, -0.1] points per 100 shots. The clock-step intervals resample
 games with the model coefficients held fixed, so model uncertainty is not in
@@ -303,7 +304,7 @@ analytic SE and a method-of-moments estimate of the league's true-making
 spread (<abbr title="The estimated spread of true, noise-free skill across players (per 100 shots here); the knob that sets how hard empirical Bayes shrinks.">tau</abbr> ≈ 6.7-7.4 pts/100; mean <abbr title="The fraction of an observed number that survives empirical-Bayes regression: 1 means fully trusted, 0 means replaced by the league mean.">shrinkage weight</abbr>
 0.71: qualifying players keep on average about 71% of
 their observed distance from the league mean, with a range of 42% to
-90%, and players with more shots keep more). Three
+90%, and players with more shots tend to keep more). Three
 baselines: weight 1 for everyone is naive carry-forward of raw <abbr title="Points per shot: total points on field-goal attempts divided by attempts. Free throws excluded.">PPS</abbr>, weight
 0 is diet-only, and the third shrinks raw <abbr title="Points per shot: total points on field-goal attempts divided by attempts. Free throws excluded.">PPS</abbr> itself toward the league mean
 by its own noise, with no selection and making split (plain regression to

@@ -270,7 +270,7 @@ analytic SE and a method-of-moments estimate of the league's true-making
 spread (tau ≈ {tau_lo:.1f}-{tau_hi:.1f} pts/100; mean shrinkage weight
 {w_mean:.2f}: qualifying players keep on average about {w_mean:.0%} of
 their observed distance from the league mean, with a range of {w_lo:.0%} to
-{w_hi:.0%}, and players with more shots keep more). Three
+{w_hi:.0%}, and players with more shots tend to keep more). Three
 baselines: weight 1 for everyone is naive carry-forward of raw PPS, weight
 0 is diet-only, and the third shrinks raw PPS itself toward the league mean
 by its own noise, with no selection and making split (plain regression to
@@ -499,7 +499,8 @@ eFG-only view could not separate those two effects.
 
 `../playbyplay-study` reports that the 2-for-1's early shot carries a small
 shot-quality cost, measured there with an eFG proxy on periods 1 to 3 only.
-This model splits a drop of that kind in two. **Selection:** shots launched in the 25-36s window price at
+This model splits the drop in its own window (described at the end of
+this section) in two. **Selection:** shots launched in the 25-36s window price at
 {tfo["xpps"]:.3f} xPPS vs {base["xpps"]:.3f} in normal play, a selection step
 of {f100(tfo_sel)} points per 100 shots. The clock-step intervals resample
 games with the model coefficients held fixed, so model uncertainty is not in
@@ -610,9 +611,9 @@ def story_regions() -> dict[str, str]:
             f"({c['tfo_tot']['lo95']:+.1f} to {c['tfo_tot']['hi95']:+.1f}), almost all of it\n"
             "execution, about as much as other late-clock shots lose. The sibling\n"
             "play-by-play study, which keeps periods 1 to 3 only, reports a small\n"
-            "shot-quality cost for the 2-for-1 from its eFG proxy. This model splits\n"
-            "a drop of that kind: almost none of it is shot price, and most of it is\n"
-            "execution. Intervals resample whole games."),
+            "shot-quality cost for the 2-for-1 from its eFG proxy. Its sample is not\n"
+            "this one. In this study's all-period window, almost none of the drop is\n"
+            "shot price, and most of it is execution. Intervals resample whole games."),
         "persistence-text": (
             "Then comes the question that turns a descriptive model into a projection\n"
             "tool: **which of these skills repeats?** Each season is scored with its\n"

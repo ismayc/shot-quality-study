@@ -72,9 +72,9 @@ well as normal play (-0.8 per 100, -1.5 to -0.1), but they still
 score 1.031 points per shot against 1.104, a drop of -7.3 per 100 (-10.6 to -4.1), almost all of it
 execution, about as much as other late-clock shots lose. The sibling
 play-by-play study, which keeps periods 1 to 3 only, reports a small
-shot-quality cost for the 2-for-1 from its eFG proxy. This model splits
-a drop of that kind: almost none of it is shot price, and most of it is
-execution. Intervals resample whole games.
+shot-quality cost for the 2-for-1 from its eFG proxy. Its sample is not
+this one. In this study's all-period window, almost none of the drop is
+shot price, and most of it is execution. Intervals resample whole games.
 <!-- /gen:clock-text -->
 
 {{svg:dg3_clock_split|End-of-period shots measured against normal play in two steps: selection (are the shots cheaper?) and execution (do they go in less often than their price?). In the final four seconds both steps drop. In the 2-for-1 window the selection step is close to zero, but its shots still convert below their price, by about as much as other late-clock shots, so the window costs points even though it costs almost no shot quality.}}

@@ -65,3 +65,25 @@ or keep the all-periods window as now labeled. The reviewer's own refit
 gives selection -1.42 and execution -5.01 per 100 in periods 1 to 3, and
 +1.43 and -11.93 in the fourth quarter and overtime; those numbers are not
 in any committed table, so the page does not quote them.
+
+### Second review fixes, round 2
+
+An independent checker read the first round of fixes. Each problem was
+checked again against `output/` and the data files before any edit.
+
+1. **The story applied the window split to the sibling's sample.** The
+   clock region said this model splits "a drop of that kind" right after
+   the sibling's periods 1 to 3 result, but the split comes from the
+   all-period window. Done: the story now says the sibling's sample is not
+   this one and gives the split "in this study's all-period window". The
+   README says the model splits the drop in its own window.
+2. **Projection weight read as a rule.** The weight follows each player's
+   standard error, which tracks shot count closely but not exactly
+   (`projection.csv`). Done: "players with more shots tend to keep more".
+3. **Wrong play-by-play schema in DATA_SOURCES.md.** `nbastats_2024` and
+   `wnba_nbastats_2024` carry `PlayByPlayV2` columns. Done: the row says
+   bulk `PlayByPlayV2`, as `../lineup-valuation-study/DATA_SOURCES.md`
+   names the series.
+4. **Stale note on the sibling sources file.** `../playbyplay-study` now
+   has a committed DATA_SOURCES.md (f3be8cc). Done: the row cites it and
+   copies its license cell.
